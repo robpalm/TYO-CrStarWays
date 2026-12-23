@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "original": {
+    "path": "original/TYO-CrStarWays",
+    "sha256": "cced72df445286951ee5ccfd585367dc2523067fc543b6ffa0b2f27b123eed7b"
+  },
+  "title": "Star Ways Intro",
+  "group": "The Young Ones",
+  "year": 1988,
+  "release_date": "1988-02-28",
+  "description": "1988 Amiga Copperlist and Blitter scroll intro by The Young Ones, restored from the original Tetragon-packed executable.",
+  "topics": [
+    "amiga",
+    "demoscene",
+    "amiga-assembly",
+    "68000",
+    "retrocomputing",
+    "reverse-engineering",
+    "cracktro"
+  ]
+}

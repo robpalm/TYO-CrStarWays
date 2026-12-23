@@ -1,138 +1,86 @@
-# Amiga Demo Template
+# Star Ways Intro
 
-A reusable restoration workspace for Amiga demos by Mr Magoo / Fenzie
-(The Young Ones, later DefJam). Based on the working development setups of
-The Mighty Copperlist and Vortex 42 Party Demo 2.
+**The Young Ones · 28 February 1988**
 
-This private template contains no historical demo binaries, graphics, music,
-Kickstart images or emulator binaries. Replace this README with the production
-README using the outline in [RESTORATION.md](RESTORATION.md).
+A restoration of the standalone Amiga intro for the Star Ways release, not the associated commercial game.
 
-## Start a project
+![Refined version running in Copperline](assets/preview/refined-a500.png)
 
-1. On GitHub, use **Use this template → Create a new repository**. Choose a
-   production-specific name, e.g. `TYO-Arvika-Demo1`. Keep it private until
-   ready for publication.
-2. Clone the new repository and open its root in VS Code.
-3. Place exactly one unchanged original in `original/`.
-4. Run **Amiga: Initialize Demo** from **Tasks: Run Task**. The task creates
-   `demo.json` with the original's project-relative path and SHA-256.
-5. Run **Amiga: Analyze Original** and open `analysis/generated/report.json`.
-   Follow [RESTORATION.md](RESTORATION.md) before editing `src/main.s`.
+## History
 
-Neither task asks you to rename the original or edit VS Code settings. The
-existing build and legacy emulator presets still use their `amiga.*` settings.
+The original active scrolltext gives the exact release date, 28 February 1988, and identifies Fenzie of The Young Ones. [Janeway's Fenzie entry](https://janeway.exotica.org.uk/author.php?id=5806) records February 1988. The text specifically credits the crack to Fenzie; it does not explicitly identify the intro coder.
 
-## Debug the original
+## Original and Refined
 
-Choose **Copperline: Debug Original** in VS Code. Its preparation task checks
-the original from `demo.json` and stages a copy at `build/run/original/demo`.
-Copperline can write to the directory it launches from, so it only sees the
-staging directory, never `original/`. If preparation fails, do not choose
-**Debug Anyway**. The existing Kickstart 1.2/ADF configuration remains separate.
+- **Original:** unchanged TETRAGON-packed HUNK executable, `original/TYO-CrStarWays`.
+- **Refined:** readable, relocatable Motorola 68000 source, producing `build/TYO-CrStarWays-2026` and a bootable ADF.
 
-This new configuration starts a HUNK executable with the A500/Kickstart 1.3
-profile and pauses at its entry. An unpacked `payload.raw` is a memory image,
-not a runnable DOS program. For Test The Sprite, set an instruction breakpoint
-at `$4D000` after entry and continue to investigate the unpacker handoff.
+## Demo structure
 
-## Layout
+A blue screen fades into a black horizontal band. The Copper changes three text colours on 28 individual raster lines, cycling three 14-entry colour tables. The Blitter moves a two-plane 32×28 scroll font left by four pixels per PAL frame. A new character is inserted every eight updates. Left click returns to AmigaDOS.
 
-```text
-.vscode/        Shared tasks, launch configurations and project settings
-original/       Unmodified historical executable
-analysis/       Disassembly, archival reconstruction and research notes
-assets/         Binary assets consumed by the assembler
-  preview/      PNG, WAV and optional video previews
-src/            Maintained restored assembly
-  main.s        Entry point (initially a smoke test)
-tools/          Verification and production-specific restoration scripts
-build/          Generated locally; ignored by Git
-RESTORATION.md   Restoration workflow and production README outline
-```
+## Technical challenges
 
-Empty directories are retained with `.gitkeep`; remove those placeholders when
-adding real files if desired. Keep required `.bin` assets tracked in Git.
+The original includes two packing layers: a backwards bitstream decoder with the TETRAGON signature, followed by marker-$25 run-length expansion. The final image spans $20000–$7ffff, with entry at $28000. The active intro uses only a small portion of this image; unrelated memory fragments are not included in Refined.
 
-## Development environment
+The original places its Copperlist, font, scroll planes and internal pointers at fixed addresses. It dynamically opens graphics.library, but changes the graphics library Copperlist pointer directly and does not close the library. See [analysis/baseline.md](analysis/baseline.md).
 
-Install vasm (`vasmm68k_mot`) and vlink on PATH. For macOS, if your tools are
-installed in `~/Developer/amiga/tools/bin`, add this to `~/.zprofile` and restart
-VS Code:
+## Refined implementation
 
-```sh
-export PATH="$HOME/Developer/amiga/tools/bin:$PATH"
-```
+- No runtime unpacking or fixed Chip RAM load addresses.
+- Relocated code and data, with HUNK CHIP sections for the Copperlist and scroll buffers.
+- Dynamic graphics.library handling, explicit Blitter ownership, system view/DMA restoration and safe exit.
+- Original Copperlist register values, colour tables, font data, Blitter shift and glyph cadence retained.
+- Editable ASCII scrolltext; unsupported glyphs render as spaces.
 
-Use VS Code user settings (not repository settings) for machine-specific paths.
-Adjust this example to your own installation. All paths except `amiga.baseDir`
-are relative to that directory.
+## Graphics and assets
 
-```jsonc
-{
-    "amiga.baseDir": "/Users/yourname/Developer/amiga",
-    "amiga.copperlineBin": "emulators/Copperline.app/Contents/MacOS/copperline",
-    "amiga.copperlineCtl": "emulators/Copperline.app/Contents/MacOS/copperline-ctl",
-    "amiga.fsUaeBin": "emulators/FS-UAE.app/Contents/MacOS/fs-uae",
-    "amiga.bootstrapRom": "firmwares/amiga-boot-a1000.rom",
-    "amiga.kickstart1.2": "firmwares/kick33180.A500",
-    "amiga.kickstart1.3": "firmwares/kick34005.A500",
-    "amiga.kickstartDisk1.2": "firmwares/kickdisks/kickstart-1.2.adf"
-}
-```
+[Scroll font preview](assets/preview/scroll-font.png)
 
-Install the recommended Amiga Assembly extension (`prb28.amiga-assembly`) for
-the debug configuration. Use legally obtained firmware images stored outside
-this repository.
+The font is organized as 10×6 glyphs of 32×28 pixels, in two bitplanes. It is byte-for-byte identical to the font used in Joe Blade Intro, where Fenzie confirms Lorien created all the graphics. The Lorien signature is visible in the font sheet.
+
+## Music
+
+There is no music or Paula replay in the active original intro. Refined preserves that silence.
 
 ## Build and run
 
-Press **Cmd+Shift+B** to build. Alternatively, from the repository root:
+The common VS Code configuration is identical to the toolkit's other demos.
 
-```sh
-mkdir -p build
-vasmm68k_mot -m68000 -Fhunk -linedebug -no-opt -o build/GROUP-Demo-2026.o src/main.s
-vlink -bamigahunk -Bstatic -kick1 -o build/GROUP-Demo-2026 build/GROUP-Demo-2026.o
-```
+- **Cmd+Shift+B** builds Refined with vasm and vlink.
+- **Amiga: ADF Refined** builds a bootable disk.
+- **Amiga: ADF Original** wraps the untouched original.
+- Run the A500/KS1.3 profile, or boot the ADF with A500/KS1.3 or A1000/KS1.2.
 
-Replace the sample name with the configured refined filename. The smoke test
-returns immediately to AmigaDOS and deliberately displays nothing.
+Refined builds without the original archive or the private template repository.
 
-### Tasks
+## Compatibility and verification
 
-| Task | Purpose |
-|---|---|
-| Amiga: Prepare | Create build directory |
-| Amiga: Assemble | Assemble main.s |
-| Amiga: Build | Assemble and link refined executable (default) |
-| Amiga: Clean | Remove refined executable and object file; does not remove ADFs |
-| Amiga: ADF Original | Create bootable ADF from original using copperline-ctl |
-| Amiga: ADF Refined | Build and create bootable ADF |
+| Configuration | Result |
+| --- | --- |
+| A500, Kickstart 1.3, PAL, 512 KB Chip | ADF display verified; direct launch returns to AmigaDOS with status 0 |
+| A1000, Kickstart 1.2, PAL, 512 KB Chip | ADF display verified; left click returns to DOS 1.2 |
+| Later Kickstarts or physical hardware | Not yet tested |
 
-### Launch configurations
+The aligned original and Refined A500 screenshots match all 386,640 pixels. All 27 tests pass.
 
-| Emulator | Version | Machine | Method |
-|---|---|---|---|
-| FS-UAE | Original | A1000 KS1.2 | Executable as virtual floppy |
-| FS-UAE | Refined | A1000 KS1.2 | Executable as virtual floppy |
-| FS-UAE | Refined | A500 KS1.3 | Executable as virtual floppy |
-| Copperline | Original | A1000 KS1.2 | Bootable ADF |
-| Copperline | Refined | A1000 KS1.2 | Bootable ADF |
-| Copperline | Refined | A500 KS1.3 | Direct --run |
-| Copperline | Refined | A500 KS1.3 | Bootable ADF |
-| Copperline | Refined | A500 KS1.3 | Amiga Assembly debugger |
+## Scrolltext
 
-For A1000 Copperline launches, boot Kickstart from its disk and switch to the
-demo ADF when needed. The original configurations need an actual original file.
-Use ADF boot as a compatibility baseline; direct launch may leave different
-hardware state. See [Copperline issue #1155](https://github.com/CopperlineHQ/Copperline/issues/1155).
+The original uppercase text used by the build is [assets/scrolltext.txt](assets/scrolltext.txt). A formatted reading copy is [docs/original-scrolltext.txt](docs/original-scrolltext.txt).
 
-The tasks, launch and extension configurations are copied unchanged from both
-existing restoration projects. Test compatibility per production; old demos
-may depend on particular machines, Kickstart versions or memory layouts.
+> 'Starways' cracked by Fenzie of The Young Ones, 28 Feb 1988....
+>
+> The Young Ones sends greetings to the following teams: Defjam, Bamiga Sector One, Lorien, Risky Business Boys, M.E.S, Tetragon, SAS, Northern Lights, AXA, TTA.
+>
+> .... That was all for this time!! Bye!
 
-## Publication
+## Credits
 
-Keep generated build outputs, ROMs and machine-local configuration out of Git.
-Review rights to third-party music, graphics and code before making a repository
-public. No blanket licence is included: choose appropriate terms per production.
+- **Release:** Fenzie (as credited in the original text), The Young Ones.
+- **Scroll font:** Lorien (identical original asset from Joe Blade, credited by Fenzie).
+- **Packing:** the original loader contains the TETRAGON signature.
+- Thanks to the original demoscene contributors and those who preserved the binary.
+
+## Preservation
+
+The 15,256-byte original remains unchanged, SHA-256 `cced72df445286951ee5ccfd585367dc2523067fc543b6ffa0b2f27b123eed7b`. This repository preserves the intro, not the associated game.
